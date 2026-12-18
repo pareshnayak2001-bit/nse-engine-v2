@@ -2,6 +2,7 @@
 
 import argparse
 
+from nse_engine.ingestion.csv_corporate_actions import import_corporate_actions_csv
 from nse_engine.ingestion.csv_instruments import import_instrument_csv
 from nse_engine.ingestion.csv_prices import import_price_csv
 from nse_engine.storage.sqlite_store import SQLiteStore
@@ -22,6 +23,11 @@ def main() -> None:
     instruments.add_argument("--db", default="data/nse_engine.sqlite")
     instruments.add_argument("--source", required=True)
 
+    actions = subparsers.add_parser("import-actions", help="Import corporate actions from CSV")
+    actions.add_argument("--csv", required=True)
+    actions.add_argument("--db", default="data/nse_engine.sqlite")
+    actions.add_argument("--source", required=True)
+
     args = parser.parse_args()
     with SQLiteStore(args.db) as store:
         if args.command == "import-prices":
@@ -39,6 +45,15 @@ def main() -> None:
                 print(error)
         elif args.command == "import-instruments":
             seen, inserted, errors = import_instrument_csv(
+                args.csv,
+                store,
+                source=args.source,
+            )
+            print(f"Rows seen: {seen}; inserted: {inserted}; rejected: {len(errors)}")
+            for error in errors[:10]:
+                print(error)
+        elif args.command == "import-actions":
+            seen, inserted, errors = import_corporate_actions_csv(
                 args.csv,
                 store,
                 source=args.source,

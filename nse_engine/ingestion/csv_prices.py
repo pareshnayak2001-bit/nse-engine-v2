@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+import re
 
 import pandas as pd
 from pydantic import ValidationError
@@ -12,13 +13,13 @@ from nse_engine.storage.sqlite_store import SQLiteStore
 
 
 ALIASES = {
-    "symbol": ("symbol", "ticker", "tradingsymbol", "sc_name", "tckrsymb"),
-    "trading_date": ("trading_date", "date", "timestamp", "trade_date", "date1", "trad_dt"),
+    "symbol": ("symbol", "ticker", "tradingsymbol", "sc_name", "tckrsymb", "tckr_symb"),
+    "trading_date": ("trading_date", "date", "timestamp", "trade_date", "date1", "trad_dt", "traddt"),
     "open": ("open", "open_price", "open_price_rs", "opnpric"),
     "high": ("high", "high_price", "high_price_rs", "hghpric"),
     "low": ("low", "low_price", "low_price_rs", "lwpric"),
     "close": ("close", "close_price", "close_price_rs", "last", "clspric"),
-    "volume": ("volume", "traded_qty", "total_traded_quantity", "qty", "ttl_tradg_vol", "ttl_trd_qnty"),
+    "volume": ("volume", "traded_qty", "total_traded_quantity", "qty", "ttl_tradg_vol", "ttl_trd_qnty", "ttltradgvol"),
 }
 
 
@@ -31,7 +32,14 @@ class PriceImportResult:
 
 
 def _normalized_columns(frame: pd.DataFrame) -> dict[str, str]:
-    actual = {str(column).strip().lower().replace(" ", "_"): str(column) for column in frame.columns}
+    actual = {
+        re.sub(
+            r"[^a-z0-9]+",
+            "_",
+            re.sub(r"(?<!^)(?=[A-Z])", "_", str(column)).lower(),
+        ).strip("_"): str(column)
+        for column in frame.columns
+    }
     mapping: dict[str, str] = {}
     for canonical, aliases in ALIASES.items():
         for alias in aliases:
@@ -42,6 +50,13 @@ def _normalized_columns(frame: pd.DataFrame) -> dict[str, str]:
     if missing:
         raise ValueError(f"CSV is missing required columns: {sorted(missing)}")
     return mapping
+
+
+def _parse_volume(value: object) -> int:
+    numeric = float(value)
+    if not numeric.is_integer() or numeric < 0:
+        raise ValueError("volume must be a non-negative whole number")
+    return int(numeric)
 
 
 def import_price_csv(
@@ -60,7 +75,7 @@ def import_price_csv(
     if not source.strip():
         raise ValueError("source must not be blank")
 
-    frame = pd.read_csv(csv_path)
+    frame = pd.read_csv(csv_path, thousands=",")
     mapping = _normalized_columns(frame)
     bars: list[OHLCVBar] = []
     rejected: list[dict[str, object]] = []
@@ -76,7 +91,7 @@ def import_price_csv(
                 "high": row[mapping["high"]],
                 "low": row[mapping["low"]],
                 "close": row[mapping["close"]],
-                "volume": int(float(row[mapping["volume"]])),
+                "volume": _parse_volume(row[mapping["volume"]]),
                 "source": source.strip(),
                 "retrieved_at": retrieved,
             }

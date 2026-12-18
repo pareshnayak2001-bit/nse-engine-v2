@@ -1,0 +1,67 @@
+"""CSV ingestion for NSE instrument master files."""
+
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+from pydantic import ValidationError
+
+from nse_engine.domain.instrument import Instrument
+from nse_engine.storage.sqlite_store import SQLiteStore
+
+
+def import_instrument_csv(
+    csv_path: str | Path,
+    store: SQLiteStore,
+    *,
+    source: str,
+) -> tuple[int, int, tuple[str, ...]]:
+    """Import an instrument file with common NSE-style column names."""
+    frame = pd.read_csv(csv_path)
+    columns = {
+        str(column).strip().lower().replace(" ", "_"): str(column)
+        for column in frame.columns
+    }
+    aliases = {
+        "symbol": ("symbol", "tradingsymbol", "ticker"),
+        "company_name": ("company_name", "name_of_company", "security_name", "name"),
+    }
+    mapping: dict[str, str] = {}
+    for canonical, candidates in aliases.items():
+        for candidate in candidates:
+            if candidate in columns:
+                mapping[canonical] = columns[candidate]
+                break
+    missing = set(aliases).difference(mapping)
+    if missing:
+        raise ValueError(f"instrument CSV is missing columns: {sorted(missing)}")
+
+    instruments: list[Instrument] = []
+    errors: list[str] = []
+    for index, row in frame.iterrows():
+        try:
+            isin_column = columns.get("isin")
+            series_column = columns.get("series")
+            instrument = Instrument(
+                symbol=str(row[mapping["symbol"]]),
+                company_name=str(row[mapping["company_name"]]),
+                isin=str(row[isin_column]) if isin_column and pd.notna(row[isin_column]) else None,
+                series=str(row[series_column]) if series_column and pd.notna(row[series_column]) else "EQ",
+                source=source,
+            )
+            instruments.append(instrument)
+        except (ValidationError, ValueError, TypeError) as exc:
+            errors.append(f"row {int(index) + 2}: {exc}")
+
+    inserted = store.upsert_instruments(instruments)
+    store.record_ingestion(
+        dataset="instruments",
+        source=source,
+        started_at=datetime.now(timezone.utc),
+        rows_seen=len(frame),
+        rows_inserted=inserted,
+        rows_rejected=len(errors),
+        status="success" if not errors else ("partial" if instruments else "failed"),
+        details="; ".join(errors[:20]),
+    )
+    return len(frame), inserted, tuple(errors)

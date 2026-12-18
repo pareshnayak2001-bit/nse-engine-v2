@@ -2,8 +2,8 @@
 
 from datetime import UTC, datetime
 from pathlib import Path
+from sqlite3 import Row, connect
 from typing import Any
-import sqlite3
 
 from nse_engine.domain.corporate_action import CorporateAction
 from nse_engine.domain.instrument import Instrument
@@ -79,8 +79,8 @@ class SQLiteStore:
     def __init__(self, database_path: str | Path) -> None:
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        self.connection = sqlite3.connect(self.database_path)
-        self.connection.row_factory = sqlite3.Row
+        self.connection = connect(self.database_path)
+        self.connection.row_factory = Row
         self.connection.execute("PRAGMA foreign_keys = ON")
         self.connection.executescript(SCHEMA)
         self.connection.commit()

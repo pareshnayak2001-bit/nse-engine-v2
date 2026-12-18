@@ -1,6 +1,5 @@
 """CSV ingestion for NSE instrument master files."""
 
-import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -20,7 +19,7 @@ def import_instrument_csv(
     """Import an instrument file with common NSE-style column names."""
     frame = pd.read_csv(csv_path)
     columns = {
-        re.sub(r"[^a-z0-9]+", "_", str(column).lower()).strip("_"): str(column)
+        str(column).strip().lower().replace(" ", "_"): str(column)
         for column in frame.columns
     }
     aliases = {

@@ -14,7 +14,7 @@ SCHEMA = """
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS instruments (
-    symbol TEXT PRIMARY KEY,
+    symbol TEXT NOT NULL,
     company_name TEXT NOT NULL,
     exchange TEXT NOT NULL,
     series TEXT NOT NULL,

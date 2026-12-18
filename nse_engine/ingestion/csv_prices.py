@@ -80,6 +80,7 @@ def import_price_csv(
     frame = pd.read_csv(csv_path, thousands=",")
     mapping = _normalized_columns(frame)
     bars: list[OHLCVBar] = []
+    seen_keys: set[tuple[str, object]] = set()
     rejected: list[dict[str, object]] = []
     errors: list[str] = []
 
@@ -89,9 +90,17 @@ def import_price_csv(
             symbol_value = row[mapping["symbol"]]
             if pd.isna(symbol_value):
                 raise ValueError("symbol is missing")
+            symbol = str(symbol_value).strip().upper()
+            trading_date = pd.to_datetime(
+                row[mapping["trading_date"]], dayfirst=True
+            ).date()
+            key = (symbol, trading_date)
+            if key in seen_keys:
+                raise ValueError("duplicate symbol/trading_date in input file")
+            seen_keys.add(key)
             record = {
-                "symbol": str(symbol_value).strip().upper(),
-                "trading_date": pd.to_datetime(row[mapping["trading_date"]], dayfirst=True).date(),
+                "symbol": symbol,
+                "trading_date": trading_date,
                 "open": row[mapping["open"]],
                 "high": row[mapping["high"]],
                 "low": row[mapping["low"]],

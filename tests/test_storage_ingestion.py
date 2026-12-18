@@ -63,3 +63,24 @@ def test_reimport_updates_existing_symbol_date(tmp_path: Path) -> None:
         assert first.rows_inserted == 1
         assert second.rows_inserted == 1
         assert store.count("daily_prices") == 1
+
+
+def test_supports_modern_nse_bhavcopy_headers(tmp_path: Path) -> None:
+    source = tmp_path / "bhavcopy.csv"
+    pd.DataFrame(
+        {
+            "TckrSymb": ["ABC"],
+            "TradDt": ["2026-01-02"],
+            "OpnPric": [100],
+            "HghPric": [110],
+            "LwPric": [95],
+            "ClsPric": [105],
+            "TtlTradgVol": [1000],
+        }
+    ).to_csv(source, index=False)
+
+    with SQLiteStore(tmp_path / "research.sqlite") as store:
+        result = import_price_csv(source, store, source="NSE bhavcopy")
+        assert result.rows_seen == 1
+        assert result.rows_inserted == 1
+        assert result.rows_rejected == 0

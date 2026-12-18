@@ -1,6 +1,5 @@
 """CSV ingestion for daily OHLCV files from user-selected sources."""
 
-import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -40,11 +39,7 @@ class PriceImportResult:
 
 def _normalized_columns(frame: pd.DataFrame) -> dict[str, str]:
     actual = {
-        re.sub(
-            r"[^a-z0-9]+",
-            "_",
-            re.sub(r"(?<!^)(?=[A-Z])", "_", str(column)).lower(),
-        ).strip("_"): str(column)
+        str(column).strip().lower().replace(" ", "_"): str(column)
         for column in frame.columns
     }
     mapping: dict[str, str] = {}

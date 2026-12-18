@@ -84,3 +84,24 @@ def test_supports_modern_nse_bhavcopy_headers(tmp_path: Path) -> None:
         assert result.rows_seen == 1
         assert result.rows_inserted == 1
         assert result.rows_rejected == 0
+
+
+def test_duplicate_rows_in_one_file_are_rejected(tmp_path: Path) -> None:
+    source = tmp_path / "duplicates.csv"
+    row = {
+        "symbol": "ABC",
+        "trading_date": "2026-01-02",
+        "open": 100,
+        "high": 110,
+        "low": 95,
+        "close": 105,
+        "volume": 1000,
+    }
+    pd.DataFrame([row, row]).to_csv(source, index=False)
+
+    with SQLiteStore(tmp_path / "research.sqlite") as store:
+        result = import_price_csv(source, store, source="duplicate-test")
+        assert result.rows_seen == 2
+        assert result.rows_inserted == 1
+        assert result.rows_rejected == 1
+        assert store.count("daily_prices") == 1

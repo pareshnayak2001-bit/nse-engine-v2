@@ -1,0 +1,29 @@
+application:
+  name: "NSE Engine V2"
+  environment: "development"
+  timezone: "Asia/Kolkata"
+  base_currency: "INR"
+
+market:
+  country: "IN"
+  exchange: "NSE"
+  calendar: "XNSE"
+  default_benchmark: "NIFTY 50"
+
+research:
+  forecast_horizons_months: [3, 6, 12]
+  require_point_in_time_data: true
+  include_transaction_costs: true
+  include_slippage: true
+  default_paper_mode: true
+
+risk:
+  max_single_position_weight: 0.10
+  flag_illiquid_instruments: true
+  report_peak_to_trough_drawdown: true
+
+data:
+  raw_directory: "data/raw"
+  processed_directory: "data/processed"
+  cache_directory: "data/cache"
+  store_provider_provenance: true

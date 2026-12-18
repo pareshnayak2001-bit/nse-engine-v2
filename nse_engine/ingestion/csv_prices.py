@@ -1,0 +1,112 @@
+"""CSV ingestion for daily OHLCV files from user-selected sources."""
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+from pydantic import ValidationError
+
+from nse_engine.domain.market_data import OHLCVBar
+from nse_engine.storage.sqlite_store import SQLiteStore
+
+
+ALIASES = {
+    "symbol": ("symbol", "ticker", "tradingsymbol", "sc_name"),
+    "trading_date": ("trading_date", "date", "timestamp", "trade_date"),
+    "open": ("open", "open_price", "open_price_rs"),
+    "high": ("high", "high_price", "high_price_rs"),
+    "low": ("low", "low_price", "low_price_rs"),
+    "close": ("close", "close_price", "close_price_rs", "last"),
+    "volume": ("volume", "traded_qty", "total_traded_quantity", "qty"),
+}
+
+
+@dataclass(frozen=True)
+class PriceImportResult:
+    rows_seen: int
+    rows_inserted: int
+    rows_rejected: int
+    errors: tuple[str, ...]
+
+
+def _normalized_columns(frame: pd.DataFrame) -> dict[str, str]:
+    actual = {str(column).strip().lower().replace(" ", "_"): str(column) for column in frame.columns}
+    mapping: dict[str, str] = {}
+    for canonical, aliases in ALIASES.items():
+        for alias in aliases:
+            if alias in actual:
+                mapping[canonical] = actual[alias]
+                break
+    missing = set(ALIASES).difference(mapping)
+    if missing:
+        raise ValueError(f"CSV is missing required columns: {sorted(missing)}")
+    return mapping
+
+
+def import_price_csv(
+    csv_path: str | Path,
+    store: SQLiteStore,
+    *,
+    source: str,
+    retrieved_at: datetime | None = None,
+    rejected_csv_path: str | Path | None = None,
+) -> PriceImportResult:
+    """Validate and import a daily-price CSV, preserving rejected rows separately."""
+    started_at = datetime.now(timezone.utc)
+    retrieved = retrieved_at or started_at
+    if retrieved.tzinfo is None or retrieved.utcoffset() is None:
+        raise ValueError("retrieved_at must be timezone-aware")
+    if not source.strip():
+        raise ValueError("source must not be blank")
+
+    frame = pd.read_csv(csv_path)
+    mapping = _normalized_columns(frame)
+    bars: list[OHLCVBar] = []
+    rejected: list[dict[str, object]] = []
+    errors: list[str] = []
+
+    for row_number, row in frame.iterrows():
+        raw = row.to_dict()
+        try:
+            record = {
+                "symbol": str(row[mapping["symbol"]]).strip().upper(),
+                "trading_date": pd.to_datetime(row[mapping["trading_date"]], dayfirst=True).date(),
+                "open": row[mapping["open"]],
+                "high": row[mapping["high"]],
+                "low": row[mapping["low"]],
+                "close": row[mapping["close"]],
+                "volume": int(float(row[mapping["volume"]])),
+                "source": source.strip(),
+                "retrieved_at": retrieved,
+            }
+            bars.append(OHLCVBar.model_validate(record))
+        except (ValueError, TypeError, ValidationError, OverflowError) as exc:
+            raw["_row_number"] = int(row_number) + 2
+            raw["_error"] = str(exc)
+            rejected.append(raw)
+            errors.append(f"row {int(row_number) + 2}: {exc}")
+
+    if rejected_csv_path is not None and rejected:
+        rejected_path = Path(rejected_csv_path)
+        rejected_path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(rejected).to_csv(rejected_path, index=False)
+
+    inserted = store.upsert_prices(bars)
+    status = "success" if not rejected else ("partial" if bars else "failed")
+    store.record_ingestion(
+        dataset="daily_prices",
+        source=source,
+        started_at=started_at,
+        rows_seen=len(frame),
+        rows_inserted=inserted,
+        rows_rejected=len(rejected),
+        status=status,
+        details="; ".join(errors[:20]),
+    )
+    return PriceImportResult(
+        rows_seen=len(frame),
+        rows_inserted=inserted,
+        rows_rejected=len(rejected),
+        errors=tuple(errors),
+    )

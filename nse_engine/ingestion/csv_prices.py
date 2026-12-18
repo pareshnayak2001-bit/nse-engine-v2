@@ -95,9 +95,6 @@ def import_price_csv(
                 row[mapping["trading_date"]], dayfirst=True
             ).date()
             key = (symbol, trading_date)
-            if key in seen_keys:
-                raise ValueError("duplicate symbol/trading_date in input file")
-            seen_keys.add(key)
             record = {
                 "symbol": symbol,
                 "trading_date": trading_date,
@@ -109,7 +106,11 @@ def import_price_csv(
                 "source": source.strip(),
                 "retrieved_at": retrieved,
             }
-            bars.append(OHLCVBar.model_validate(record))
+            bar = OHLCVBar.model_validate(record)
+            if key in seen_keys:
+                raise ValueError("duplicate symbol/trading_date in input file")
+            seen_keys.add(key)
+            bars.append(bar)
         except (ValueError, TypeError, ValidationError, OverflowError) as exc:
             raw["_row_number"] = int(row_number) + 2
             raw["_error"] = str(exc)

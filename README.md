@@ -30,7 +30,7 @@ An independent research, screening, ranking, forecasting and paper-trading platf
 
 ## Project status
 
-Initial scaffold. No stock recommendations or live predictions are produced yet. Each module will be implemented with tests and data-quality checks before integration.
+Data foundation in progress. The current release includes typed instrument, OHLCV, fundamental and corporate-action records; local SQLite persistence; CSV imports; an ingestion ledger; rejected-row quarantine for price files; point-in-time fundamental filtering; and forward-return label generation. No stock recommendations or live predictions are produced yet.
 
 ## Quick start
 
@@ -42,6 +42,18 @@ source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 python -m pip install -e ".[dev]"
 pytest
 ```
+
+## Local data imports
+
+Install the project, then import locally downloaded NSE-compatible CSV files:
+
+```bash
+nse-engine import-instruments --csv data/incoming/instruments.csv --source "NSE instrument master"
+nse-engine import-prices --csv data/incoming/daily_prices.csv --source "NSE bhavcopy"
+nse-engine import-actions --csv data/incoming/corporate_actions.csv --source "Company disclosures"
+```
+
+The default SQLite database is `data/nse_engine.sqlite`. Price rows that fail validation are written to `data/rejected_prices.csv`. See [data ingestion documentation](docs/data_ingestion.md) for supported columns and data-quality rules.
 
 ## Configuration and secrets
 

@@ -63,8 +63,11 @@ def import_corporate_actions_csv(
                 if record_date_col and pd.notna(row[record_date_col])
                 else None
             )
+            symbol_value = row[mapping["symbol"]]
+            if pd.isna(symbol_value):
+                raise ValueError("symbol is missing")
             action = CorporateAction(
-                symbol=str(row[mapping["symbol"]]),
+                symbol=str(symbol_value),
                 action_type=str(row[mapping["action_type"]]).strip().lower(),
                 ex_date=pd.to_datetime(row[mapping["ex_date"]], dayfirst=True).date(),
                 record_date=record_date,

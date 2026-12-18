@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
@@ -17,7 +17,7 @@ def make_bar(**overrides: object) -> OHLCVBar:
         "close": Decimal("105"),
         "volume": 1000,
         "source": "test",
-        "retrieved_at": datetime(2026, 1, 3, tzinfo=timezone.utc),
+        "retrieved_at": datetime(2026, 1, 3, tzinfo=UTC),
     }
     values.update(overrides)
     return OHLCVBar.model_validate(values)

@@ -1,5 +1,6 @@
 """CSV ingestion for NSE instrument master files."""
 
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -19,7 +20,7 @@ def import_instrument_csv(
     """Import an instrument file with common NSE-style column names."""
     frame = pd.read_csv(csv_path)
     columns = {
-        str(column).strip().lower().replace(" ", "_"): str(column)
+        re.sub(r"[^a-z0-9]+", "_", str(column).lower()).strip("_"): str(column)
         for column in frame.columns
     }
     aliases = {
@@ -40,13 +41,21 @@ def import_instrument_csv(
     errors: list[str] = []
     for index, row in frame.iterrows():
         try:
-            isin_column = columns.get("isin")
+            isin_column = columns.get("isin") or columns.get("isin_number")
             series_column = columns.get("series")
             instrument = Instrument(
                 symbol=str(row[mapping["symbol"]]),
                 company_name=str(row[mapping["company_name"]]),
-                isin=str(row[isin_column]) if isin_column and pd.notna(row[isin_column]) else None,
-                series=str(row[series_column]) if series_column and pd.notna(row[series_column]) else "EQ",
+                isin=(
+                    str(row[isin_column])
+                    if isin_column and pd.notna(row[isin_column])
+                    else None
+                ),
+                series=(
+                    str(row[series_column])
+                    if series_column and pd.notna(row[series_column])
+                    else "EQ"
+                ),
                 source=source,
             )
             instruments.append(instrument)

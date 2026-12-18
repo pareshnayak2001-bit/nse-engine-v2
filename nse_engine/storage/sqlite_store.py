@@ -207,7 +207,7 @@ class SQLiteStore:
         status: str,
         details: str = "",
     ) -> int:
-        completed_at = datetime.now(timezone.utc)
+        completed_at = datetime.now(UTC)
         with self.connection:
             cursor = self.connection.execute(
                 """

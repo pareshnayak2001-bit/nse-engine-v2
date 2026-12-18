@@ -4,11 +4,15 @@ from nse_engine.research.scoring import weighted_score
 
 
 def test_weighted_score() -> None:
-    assert weighted_score({"quality": 80.0, "momentum": 60.0}, {"quality": 0.5, "momentum": 0.5}) == 70.0
+    values = {"quality": 80.0, "momentum": 60.0}
+    weights = {"quality": 0.5, "momentum": 0.5}
+    assert weighted_score(values, weights) == 70.0
 
 
 def test_missing_feature_is_renormalized() -> None:
-    assert weighted_score({"quality": 80.0, "momentum": None}, {"quality": 0.5, "momentum": 0.5}) == 80.0
+    values = {"quality": 80.0, "momentum": None}
+    weights = {"quality": 0.5, "momentum": 0.5}
+    assert weighted_score(values, weights) == 80.0
 
 
 def test_rejects_unknown_feature() -> None:

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -28,7 +28,7 @@ def test_imports_valid_rows_and_quarantines_bad_rows(tmp_path: Path) -> None:
             source,
             store,
             source="test-csv",
-            retrieved_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
+            retrieved_at=datetime(2026, 1, 3, tzinfo=UTC),
             rejected_csv_path=rejects,
         )
         assert result.rows_seen == 2

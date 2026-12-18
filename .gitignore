@@ -29,3 +29,9 @@ models/
 
 # Notebook checkpoints
 .ipynb_checkpoints/
+
+# Downloaded inputs and local research databases
+data/incoming/
+data/rejected_prices.csv
+data/*.csv
+data/*.zip

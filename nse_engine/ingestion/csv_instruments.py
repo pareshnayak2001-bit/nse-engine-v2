@@ -1,6 +1,6 @@
 """CSV ingestion for NSE instrument master files."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -57,7 +57,7 @@ def import_instrument_csv(
     store.record_ingestion(
         dataset="instruments",
         source=source,
-        started_at=datetime.now(timezone.utc),
+        started_at=datetime.now(UTC),
         rows_seen=len(frame),
         rows_inserted=inserted,
         rows_rejected=len(errors),

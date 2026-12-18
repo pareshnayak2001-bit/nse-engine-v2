@@ -2,6 +2,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError
 
 from nse_engine.domain.fundamentals import FundamentalObservation
 from nse_engine.research.point_in_time import observations_available_as_of
@@ -35,12 +36,12 @@ def test_naive_as_of_timestamp_is_rejected() -> None:
 
 
 def test_naive_publication_timestamp_is_rejected() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValidationError):
         observation(datetime(2026, 5, 10))
 
 
 def test_publication_cannot_precede_period_end() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValidationError):
         FundamentalObservation(
             symbol="ABC",
             metric="revenue",

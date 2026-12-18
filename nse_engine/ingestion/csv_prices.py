@@ -1,7 +1,7 @@
 """CSV ingestion for daily OHLCV files from user-selected sources."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -53,7 +53,7 @@ def import_price_csv(
     rejected_csv_path: str | Path | None = None,
 ) -> PriceImportResult:
     """Validate and import a daily-price CSV, preserving rejected rows separately."""
-    started_at = datetime.now(timezone.utc)
+    started_at = datetime.now(UTC)
     retrieved = retrieved_at or started_at
     if retrieved.tzinfo is None or retrieved.utcoffset() is None:
         raise ValueError("retrieved_at must be timezone-aware")

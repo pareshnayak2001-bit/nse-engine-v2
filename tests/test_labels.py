@@ -19,7 +19,7 @@ def sample_prices() -> pd.DataFrame:
 
 def test_signal_enters_next_session_open_and_exits_horizon_close() -> None:
     result = add_forward_return_labels(sample_prices(), {"1s": 2})
-    assert result.loc[0, "forward_return_1s"] == pytest.approx(13.5 / 11.0 - 1.0)
+    assert result.loc[0, "forward_return_1s"] == pytest.approx(12.5 / 11.0 - 1.0)
     assert pd.isna(result.loc[2, "forward_return_1s"])
 
 

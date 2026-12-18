@@ -8,7 +8,7 @@ def test_weighted_score() -> None:
 
 
 def test_missing_feature_is_renormalized() -> None:
-    assert weighted_score({"quality": 80.0, "momentum": None}, {"quality": 0.5, "momentum": 0.5}) == 40.0
+    assert weighted_score({"quality": 80.0, "momentum": None}, {"quality": 0.5, "momentum": 0.5}) == 80.0
 
 
 def test_rejects_unknown_feature() -> None:

@@ -25,7 +25,10 @@ class Instrument(BaseModel):
     @field_validator("symbol", "exchange", "series")
     @classmethod
     def normalize_identifiers(cls, value: str) -> str:
-        return value.strip().upper()
+        normalized = value.strip().upper()
+        if not normalized:
+            raise ValueError("identifier must not be blank")
+        return normalized
 
     @field_validator("isin")
     @classmethod
@@ -35,7 +38,10 @@ class Instrument(BaseModel):
     @field_validator("company_name")
     @classmethod
     def normalize_company_name(cls, value: str) -> str:
-        return " ".join(value.split())
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("company_name must not be blank")
+        return normalized
 
     @field_validator("source")
     @classmethod

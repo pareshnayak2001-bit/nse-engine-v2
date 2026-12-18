@@ -1,8 +1,8 @@
 """SQLite persistence for instruments, prices and corporate actions."""
 
+import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
-import sqlite3
 from typing import Any
 
 from nse_engine.domain.corporate_action import CorporateAction

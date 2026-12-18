@@ -1,9 +1,9 @@
 """CSV ingestion for daily OHLCV files from user-selected sources."""
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-import re
 
 import pandas as pd
 from pydantic import ValidationError
@@ -13,13 +13,20 @@ from nse_engine.storage.sqlite_store import SQLiteStore
 
 
 ALIASES = {
-    "symbol": ("symbol", "ticker", "tradingsymbol", "sc_name", "tckrsymb", "tckr_symb"),
-    "trading_date": ("trading_date", "date", "timestamp", "trade_date", "date1", "trad_dt", "traddt"),
+    "symbol": (
+        "symbol", "ticker", "tradingsymbol", "sc_name", "tckrsymb", "tckr_symb"
+    ),
+    "trading_date": (
+        "trading_date", "date", "timestamp", "trade_date", "date1", "trad_dt", "traddt"
+    ),
     "open": ("open", "open_price", "open_price_rs", "opnpric"),
     "high": ("high", "high_price", "high_price_rs", "hghpric"),
     "low": ("low", "low_price", "low_price_rs", "lwpric"),
     "close": ("close", "close_price", "close_price_rs", "last", "clspric"),
-    "volume": ("volume", "traded_qty", "total_traded_quantity", "qty", "ttl_tradg_vol", "ttl_trd_qnty", "ttltradgvol"),
+    "volume": (
+        "volume", "traded_qty", "total_traded_quantity", "qty",
+        "ttl_tradg_vol", "ttl_trd_qnty", "ttltradgvol",
+    ),
 }
 
 

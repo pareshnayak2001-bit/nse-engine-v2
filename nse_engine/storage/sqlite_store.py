@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS instruments (
     face_value TEXT,
     lot_size INTEGER NOT NULL,
     source TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY(exchange, symbol, series)
 );
 
 CREATE TABLE IF NOT EXISTS daily_prices (
@@ -115,7 +116,7 @@ class SQLiteStore:
             self.connection.executemany(
                 """
                 INSERT INTO instruments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(symbol) DO UPDATE SET
+                ON CONFLICT(exchange, symbol, series) DO UPDATE SET
                     company_name=excluded.company_name,
                     exchange=excluded.exchange,
                     series=excluded.series,

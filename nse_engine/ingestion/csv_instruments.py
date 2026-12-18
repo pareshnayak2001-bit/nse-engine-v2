@@ -43,9 +43,13 @@ def import_instrument_csv(
         try:
             isin_column = columns.get("isin") or columns.get("isin_number")
             series_column = columns.get("series")
+            symbol_value = row[mapping["symbol"]]
+            company_value = row[mapping["company_name"]]
+            if pd.isna(symbol_value) or pd.isna(company_value):
+                raise ValueError("symbol and company name are required")
             instrument = Instrument(
-                symbol=str(row[mapping["symbol"]]),
-                company_name=str(row[mapping["company_name"]]),
+                symbol=str(symbol_value),
+                company_name=str(company_value),
                 isin=(
                     str(row[isin_column])
                     if isin_column and pd.notna(row[isin_column])

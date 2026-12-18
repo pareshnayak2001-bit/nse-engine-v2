@@ -91,8 +91,11 @@ def import_price_csv(
     for row_number, row in frame.iterrows():
         raw = row.to_dict()
         try:
+            symbol_value = row[mapping["symbol"]]
+            if pd.isna(symbol_value):
+                raise ValueError("symbol is missing")
             record = {
-                "symbol": str(row[mapping["symbol"]]).strip().upper(),
+                "symbol": str(symbol_value).strip().upper(),
                 "trading_date": pd.to_datetime(row[mapping["trading_date"]], dayfirst=True).date(),
                 "open": row[mapping["open"]],
                 "high": row[mapping["high"]],

@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class CorporateAction(BaseModel):
@@ -31,6 +31,22 @@ class CorporateAction(BaseModel):
     @classmethod
     def normalize_symbol(cls, value: str) -> str:
         return value.strip().upper()
+
+    @model_validator(mode="after")
+    def validate_action_value(self) -> "CorporateAction":
+        if self.action_type in {"split", "bonus", "rights"} and self.ratio is None:
+            raise ValueError("ratio is required for split, bonus and rights actions")
+        if self.action_type == "dividend" and self.cash_amount is None:
+            raise ValueError("cash_amount is required for dividend actions")
+        return self
+
+    @field_validator("source")
+    @classmethod
+    def validate_source(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("source must not be blank")
+        return normalized
 
     @field_validator("retrieved_at")
     @classmethod
